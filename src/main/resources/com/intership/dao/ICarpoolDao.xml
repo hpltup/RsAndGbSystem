@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.intership.dao.ICarpoolDao">
+    <!--管理员查看所有拼车单-->
+    <select id="adminAllCarpool" resultType="carpool">
+        select * from carpool order by create_time desc
+    </select>
+
+    <!--管理员审核拼车单-->
+    <update id="checkCarpool">
+        update carpool set check_status = #{checkStatus}
+        where car_no = #{id}
+    </update>
+
+    <!-- 用户查看所有拼车单 -->
+    <select id="userAllCarpool" resultType="carpool">
+        SELECT
+        c.*
+        FROM
+        carpool c
+        LEFT JOIN
+        carpool_join cj
+        ON c.car_no = cj.carpool_id
+        AND cj.user_id = #{userId}
+        WHERE
+        c.user_id != #{userId}
+        AND cj.id IS NULL
+        AND c.status = 0
+        AND c.check_status = 1;
+    </select>
+
+    <!--用户查看自己正在发布的拼车单-->
+    <select id="userPublishCarpool" resultType="carpool">
+        select * from carpool
+        where user_id = #{studentId} and status = 0
+        order by create_time desc
+    </select>
+
+    <select id="selectCarpoolById" resultType="carpool">
+        select * from carpool where car_no = #{carNo}
+    </select>
+
+    <select id="adminCountCarpool" resultType="Integer">
+        select count(*) from carpool
+    </select>
+
+    <select id="adminPageCarpool" resultType="carpool">
+        select * from carpool limit #{start}, #{size}
+    </select>
+
+    <select id="getAllJoin" resultType="carpool">
+        SELECT cp.*
+        FROM carpool_join cj
+        INNER JOIN carpool cp
+        ON cj.carpool_id = cp.car_no   <!-- 按编号关联 -->
+        WHERE
+        cj.user_id = #{userId}         <!-- 我参与了 -->
+        AND cj.status = 0              <!-- 未取消 -->
+        AND cp.user_id != #{userId}    <!-- 关键：排除我发起的 -->
+        ORDER BY cp.create_time DESC
+    </select>
+
+    <!--用户发布拼车单-->
+    <insert id="insertCarpool">
+        insert into carpool
+        (
+            car_no, user_id, car_type, start_point, end_point,
+            departure_time, max_num, current_num, price, distance
+        )
+        values
+        (
+            #{carNo}, #{userId}, #{carType}, #{startPoint}, #{endPoint},
+            #{departureTime}, #{maxNum}, #{currentNum}, #{price}, #{distance}
+        );
+    </insert>
+
+    <delete id="deleteCarpool">
+        delete from carpool where car_no = #{id}
+    </delete>
+
+    <update id="increseCurrentNum">
+        update carpool set current_num = current_num + 1 where car_no = #{carNo}
+    </update>
+
+    <update id="subCurrentNum">
+        update carpool set current_num = current_num - 1 where car_no = #{carNo}
+    </update>
+</mapper>

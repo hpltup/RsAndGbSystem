@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.intership.dao.IGroupBuyDao">
+    <select id="allAdminGroupBuy" resultType="groupBuy">
+        select * from group_buy where 1=1
+        <if test="groupNo != null">
+            and group_no like concat('%', #{groupNo}, "%")
+        </if>
+        <if test="userId != null">
+            and user_id like concat('%', #{userId}, "%")
+        </if>
+    </select>
+
+    <select id="allUserGroupBuy" resultType="groupBuy">
+        SELECT
+        gb.*
+        FROM
+        group_buy gb
+        LEFT JOIN
+        group_join gj
+        --  核心修改：用 group_no 和 group_id 关联
+        ON gb.group_no = gj.group_id
+        AND gj.user_id = #{currentUserId}  -- 只关联当前用户的参与记录
+        AND gj.status = 0  -- 可选：只关联「有效参与」（排除已取消的）
+        WHERE
+        1=1
+        <!-- 原有动态条件：保留拼团编号模糊查询 -->
+        <if test="groupNo != null">
+            AND gb.group_no LIKE CONCAT('%', #{groupNo}, '%')
+        </if>
+        <!-- 原有动态条件：保留发起人ID模糊查询 -->
+        <if test="userId != null">
+            AND gb.user_id LIKE CONCAT('%', #{userId}, '%')
+        </if>
+        <!-- 核心条件1：不是自己发起的拼团 -->
+        AND gb.user_id != #{currentUserId}
+        <!-- 核心条件2：自己没参与的拼团 -->
+        AND gj.id IS NULL
+        <!-- 原有状态条件：只查有效拼团 -->
+        AND gb.status = 0
+        AND gb.check_status = 1
+    </select>
+
+    <select id="getUserGroupBuy" resultType="groupBuy">
+        select * from group_buy
+        where user_id = #{userId} and status = 0
+    </select>
+
+    <select id="getGroupBuyByNo" resultType="groupBuy">
+        select * from group_buy
+        where group_no = #{groupNo}
+    </select>
+
+    <select id="getAllGroupBuy" resultType="groupBuy">
+        select * FROM `group_join` gj
+        INNER JOIN group_buy gb
+        ON gj.group_id = gb.group_no   <!-- 按你要求：编号关联 -->
+        WHERE
+        gj.user_id = #{userId}         <!-- 我参与了 -->
+        AND gj.status = 0              <!-- 参与未取消 -->
+        AND gb.user_id != #{userId}    <!-- 排除我发起的 -->
+        ORDER BY gb.create_time DESC
+    </select>
+
+    <select id="adminCountGroupBuy" resultType="Integer">
+        select count(*) from group_buy
+    </select>
+
+    <select id="adminPageGroupBuy" resultType="groupBuy">
+        select * from group_buy
+        limit #{start}, #{size}
+    </select>
+
+    <update id="checkGroupBuy">
+        update group_buy set check_status = #{checkStatus}
+        where group_no = #{groupNo}
+    </update>
+
+    <delete id="deleteGroupBuy">
+        delete from group_buy where group_no = #{groupNo}
+    </delete>
+    
+    <insert id="publish" parameterType="groupBuy">
+        insert into group_buy
+        (
+            group_no, user_id, goods_name, goods_type,
+            target_num, current_num, single_price, end_time
+        )
+        values
+        (
+            #{groupBuy.groupNo}, #{groupBuy.userId}, #{groupBuy.goodsName}, #{groupBuy.goodsType},
+            #{groupBuy.targetNum}, #{groupBuy.currentNum}, #{groupBuy.singlePrice}, #{groupBuy.endTime}
+        )
+    </insert>
+
+    <update id="increaseCurrentNum">
+        update group_buy set current_num = current_num + 1
+        where group_no = #{groupNo}
+    </update>
+
+    <update id="subCurrentNum">
+        update group_buy set current_num = current_num - 1
+        where group_no = #{groupNo}
+    </update>
+</mapper>

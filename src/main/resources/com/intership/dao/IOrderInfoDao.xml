@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.intership.dao.IOrderInfoDao">
+    <select id="allAdminOrderInfo" resultType="orderInfo">
+        SELECT * FROM order_info where 1 = 1
+        <if test="orderNo != null">
+             and order_no like concat('%',#{orderNo},'%')
+        </if>
+        <if test="studentId != null">
+            and user_id like concat('%',#{studentId},'%')
+        </if>
+        <if test="payStatus != null">
+            and pay_status = #{payStatus}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+    
+    <select id="adminCountOrder" resultType="Integer">
+        select count(*) from order_info
+    </select>
+
+    <select id="orderInfoPage" resultType="orderInfo">
+        SELECT * FROM order_info LIMIT #{start}, #{size};
+    </select>
+
+    <select id="allUserPayOrder" resultType="orderInfo">
+        select * from order_info
+        where user_id = #{studentId} and pay_status = 1;
+    </select>
+
+    <select id="allUserUnPayOrder" resultType="orderInfo">
+        select * from order_info
+        where user_id = #{studentId} and pay_status = 0;
+    </select>
+
+    <update id="payCarpool">
+        update order_info
+        <set>
+            pay_status = 1,
+            pay_num = pay_num + 1,
+            pay_time = NOW()
+        </set>
+        where biz_id = #{carNo} and user_id = #{studentId} and biz_type = 2;
+    </update>
+
+    <update id="payGroupBuy">
+        update order_info
+        <set>
+            pay_status = 1,
+            pay_num = pay_num + 1,
+            pay_time = NOW()
+        </set>
+        where biz_id = #{groupNo} and user_id = #{studentId} and biz_type = 1;
+    </update>
+
+    <insert id="insertOrderInfo">
+        insert into order_info
+        (
+            order_no, user_id, biz_type,biz_id,
+            price, targetPay_num, pay_num
+        )
+        values
+        (
+            #{orderNo}, #{userId}, #{bizType}, #{bizId},
+            #{price}, #{targetPayNum}, #{payNum}
+        )
+    </insert>
+</mapper>

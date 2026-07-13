@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.intership.dao.IGroupJoinDao">
+    <select id="getJoin" resultType="groupJoin">
+        select * from group_join
+        where user_id = #{userId} and status = 0
+    </select>
+
+    <select id="getJoinByGroupId" resultType="groupJoin">
+        select * from group_join
+        where group_id = #{groupId}
+    </select>
+
+    <delete id="deleteGroupJoin">
+        delete from group_join where group_id = #{groupId}
+    </delete>
+
+    <!--用户发起拼团后自动加入子单，用户参与拼团-->
+    <insert id="insertGroupJoin">
+        insert into group_join
+        (
+            group_id,
+            user_id,
+            create_time
+        )
+        values
+        (
+            #{groupId},
+            #{userId},
+            #{createTime}
+        )
+    </insert>
+
+    <delete id="cancelJoin">
+        delete from group_join where user_id = #{userId} and group_id = #{groupId}
+    </delete>
+</mapper>
